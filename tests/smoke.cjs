@@ -386,7 +386,9 @@ test('Sularahabroneering ja vestlus on kliendile ning treenerile saadaval',()=>{
   assert(msg.includes('wod_private_messages?select='));
   assert(msg.includes('role="dialog"'));
   assert(detail.includes('crossfitCash.register('));
-  assert(detail.includes('setPayment('));
+  assert(detail.includes('crossfitAttendance.mark('));
+  assert(detail.includes('setGuestAttendance('));
+  assert(!detail.includes('setPayment('));
   assert(read('notification-center.js').includes("item.kind==='private_message'"));
   assert.equal(typeof context.crossfitCash.register,'function');
   assert.equal(typeof context.crossfitMessages.open,'function');
