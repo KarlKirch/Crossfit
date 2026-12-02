@@ -27,7 +27,7 @@ test('Uus kujundus jõuab PWA vahemällu',()=>{
    assert.ok(html.includes(asset),asset+' puudub HTML-is');
    assert.ok(sw.includes(asset),asset+' puudub PWA vahemälust');
  }
- assert.match(app,/const APP_VERSION='6\.4\.15'/);
+ assert.match(app,/const APP_VERSION='6\.4\.22'/);
  assert.match(sw,/crossfit-app-v128/);
  assert.match(app,/sw\.js\?v=128/);
 });
