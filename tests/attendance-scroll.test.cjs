@@ -9,7 +9,7 @@ function harness({missingPanel=false,rpcError=false}={}){
     registrations:[user],trainings:[{id:5,status:'published',starts_at:'2020-11-05T17:00:00Z',duration_minutes:90}],
     attendanceRows:[],clientAttendanceSummaries:{abc:1}};
   const sheet={scrollTop:520};
-  let replacement='',renderCalls=0,restoreCalls=0,requests=0;
+  let replacement='',renderCalls=0,restoreCalls=0,requests=0,reloadCalls=0;
   const current={closest:selector=>selector==='.sheet'?sheet:null,
     get outerHTML(){return replacement},set outerHTML(next){replacement=next;}};
   const document={querySelector:selector=>selector==='.sheet .at-panel[aria-label="Treeningu kohalolek"]'
@@ -19,45 +19,44 @@ function harness({missingPanel=false,rpcError=false}={}){
     esc:x=>String(x),pname:()=> 'Mari',
     api:async()=>[],rpc:async()=>{requests++;if(rpcError)throw Error('Võrk puudub');return true},
     render:()=>{renderCalls++},renderKeepingTrainingScroll:()=>{restoreCalls++},
-    toast:()=>{}
+    toast:()=>{},reloadData:async()=>{reloadCalls++}
   };
   vm.runInNewContext(read('attendance-stats.js'),{window:w,Date,Number,Promise,console});
   return {w,sheet,state,get replacement(){return replacement},get renderCalls(){return renderCalls},
-    get restoreCalls(){return restoreCalls},get requests(){return requests}};
+    get restoreCalls(){return restoreCalls},get reloadCalls(){return reloadCalls},get requests(){return requests}};
 }
-test('Kohal vajutamine uuendab vaid kohaloleku ploki ja jätab kerimiskoha alles',async()=>{
+test('Kohal vajutamine kinnitab kohaloleku ja laeb krediidijäägi uuesti',async()=>{
   const h=harness();
   assert.equal(await h.w.crossfitAttendance.mark(41,'present'),true);
   assert.equal(h.requests,1);
+  assert.equal(h.reloadCalls,1);
+  assert.equal(h.state.attendanceRows.length,1);
+  assert.equal(h.state.attendanceRows[0].status,'present');
   assert.equal(h.renderCalls,0);
-  assert.equal(h.restoreCalls,0);
   assert.equal(h.sheet.scrollTop,520);
-  assert.match(h.replacement,/Kohal: <strong>1<\/strong>/);
-  assert.match(h.replacement,/Kohal käidud/);
-  assert.match(h.replacement,/aria-pressed="true" onclick="crossfitAttendance.mark\(41,'present'\)"/);
 });
-test('Ka Puudus ja Tühista märge ei vii nimekirja algusesse',async()=>{
+test('Puudus ja märke tühistamine salvestavad statistika ning värskendavad saldot',async()=>{
   const h=harness();
   assert.equal(await h.w.crossfitAttendance.mark(41,'absent'),true);
-  assert.equal(h.sheet.scrollTop,520);
-  assert.match(h.replacement,/Puudus: <strong>1<\/strong>/);
+  assert.equal(h.state.attendanceRows[0].status,'absent');
   assert.equal(await h.w.crossfitAttendance.mark(41,'unmarked'),true);
+  assert.equal(h.state.attendanceRows.length,0);
+  assert.equal(h.requests,2);
+  assert.equal(h.reloadCalls,2);
   assert.equal(h.sheet.scrollTop,520);
-  assert.match(h.replacement,/Märkimata: <strong>1<\/strong>/);
-  assert.equal(h.renderCalls,0);
 });
-test('Puuduva DOM ploki korral kasutatakse kerimiskohta säilitavat renderdust',async()=>{
+test('Puuduva eraldi kohalolekuplokiga kasutatakse ühist andmevärskendust',async()=>{
   const h=harness({missingPanel:true});
   assert.equal(await h.w.crossfitAttendance.mark(41,'present'),true);
-  assert.equal(h.restoreCalls,1);
-  assert.equal(h.renderCalls,0);
+  assert.equal(h.reloadCalls,1);
+  assert.equal(h.sheet.scrollTop,520);
 });
-test('Serveriveaga ei näidata ekslikult kohalolekut ja kerimist ei muudeta',async()=>{
+test('Serverivea korral krediite ega kohalolekut uueks ei kinnitata',async()=>{
   const h=harness({rpcError:true});
   assert.equal(await h.w.crossfitAttendance.mark(41,'present'),false);
   assert.equal(h.state.attendanceRows.length,0);
+  assert.equal(h.reloadCalls,0);
   assert.equal(h.sheet.scrollTop,520);
-  assert.equal(h.renderCalls,0);
 });
 test('Külaliste kohaloleku ja makse korral taastatakse modaali kerimine',()=>{
   const app=read('app.js'),html=read('index.html'),sw=read('sw.js');
