@@ -280,7 +280,7 @@ test('Erinevates seadmetes on uus liitumislink ning katkine e-posti lingiga siss
   assert.match(js, /credentials:'omit',cache:'no-store'/);
   assert.match(css, /input:focus-visible/);
   assert.match(index, /app\.js\?v=\d+/);
-  assert.match(index, /pro-features\.js\?v=7/);
+  assert.match(index, /pro-features\.js\?v=8/);
   assert.match(app, /const SHARE_URL=APP_URL\+'liitu\.html'/);
   assert.match(qr, /const APP_URL='https:\/\/karlkirch\.github\.io\/Crossfit\/liitu\.html'/);
   assert.match(auth, /const emailMode=false/);
@@ -369,18 +369,18 @@ test('Kohaloleku andmed on eraldi broneeringutest, ainult treener märgib ja kli
   assert.match(js,/window\.api\('wod_attendance\?select=/);
   assert.match(js,/s\.clientPreview/);
   assert.match(js,/aria-pressed/);
-  assert.match(js,/Kohalolek on eraldi arvestus ega muuda makseid ega krediite/);
+  assert.match(js,/Kohal märkimisel kasutatakse olemasolevat krediiti/);
   assert.match(js,/Vanemad registreeringud|Varasemad registreeringud/);
   assert.match(styles,/\.at-metrics/);
   assert.match(styles,/\.at-action\.selected\.present/);
   assert.match(mine,/crossfitAttendance\?\.statsCard/);
-  assert.match(training,/crossfitAttendance\?\.panel/);
+  assert.match(training,/crossfitAttendance\.mark/);
   assert.match(directory,/crossfitAttendance\?\.clientCard/);
-  assert.match(html,/attendance-stats\.js\?v=3/);
+  assert.match(html,/attendance-stats\.js\?v=4/);
   assert.match(html,/attendance\.css\?v=2/);
   assert.match(html,/app\.js\?v=\d+/);
   assert.match(sw,/crossfit-app-v\d+/);
-  assert.match(sw,/attendance-stats\.js\?v=3/);
+  assert.match(sw,/attendance-stats\.js\?v=4/);
 });
 
 test('Privaatsõnumi pooleli kirjutatud tekst säilib asünkroonse värskendamise ajal',()=>{
@@ -435,8 +435,8 @@ test('Minu treeningstatistika näitab nädalat, kuud, kogu ajalugu, seeriat ja s
   assert.match(css,/\.at-bar-count/);
   assert.match(css,/\.at-metric-date strong/);
   assert.match(css,/\.at-chart:focus-visible/);
-  assert.match(html,/attendance-stats\.js\?v=3/);
-  assert.match(sw,/attendance-stats\.js\?v=3/);
+  assert.match(html,/attendance-stats\.js\?v=4/);
+  assert.match(sw,/attendance-stats\.js\?v=4/);
 });
 
 test('Telefonis äpi uuendamise nupp käivitab serveripäringu ning annab probleemil taastamislingi',()=>{
