@@ -77,8 +77,8 @@ test('Uued failid ja äpi versioon on seotud',()=>{
  assert.match(html,/completed-roster\.js\?v=2/);
  assert.match(html,/completed-roster\.css\?v=1/);
  assert.match(sw,/completed-roster\.js\?v=2/);
- assert.match(sw,/crossfit-app-v128/);
- assert.match(app,/APP_VERSION='6\.4\.15'/);
- assert.equal(version.app_version,'6.4.15');
- assert.equal(version.worker_version,128);
+ assert.equal(version.worker_version,Number(sw.match(/crossfit-app-v(\d+)/)[1]));
+ assert.equal(version.app_version,app.match(/APP_VERSION='([^']+)'/)[1]);
+ assert.match(version.app_version,/^\d+\.\d+\.\d+$/);
+ assert.ok(version.worker_version>0);
 });
