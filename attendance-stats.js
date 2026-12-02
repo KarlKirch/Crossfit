@@ -202,7 +202,7 @@
       '<p>Kohal: <strong>'+present+'</strong> · Puudus: <strong>'+absent+
       '</strong> · Märkimata: <strong>'+(regs.length-present-absent)+'</strong></p>'+
       (regs.length?'<div class="at-attendees">'+rows+'</div>':'<p>Treeningul pole kinnitatud registreeringuid.</p>')+
-      '<p class="at-note">Kohalolek on eraldi arvestus ega muuda makseid ega krediite.</p></section>';
+      '<p class="at-note">Kohal märkimisel kasutatakse olemasolevat krediiti või kinnitatakse sularahamakse.</p></section>';
   }
   // Vaheta vaid kohaloleku plokk. Kogu modaal- või leherender
   // kaotaks mobiilis kasutaja asukoha pikkade osalejate nimekirjas.
@@ -234,12 +234,10 @@
         s.attendanceRows.push(row);
       }
       s.clientAttendanceSummaries={};
-      if(!refreshAttendancePanel(t)){
-        if(typeof window.renderKeepingTrainingScroll==='function')
-          window.renderKeepingTrainingScroll();
-        else window.render();
-      }
-      window.toast('Kohalolek salvestatud');
+      // Krediidijääk ja makseolek muutusid serveris samas toimingus.
+      // Lae need kohe uuesti, säilitades modaalakna kerimisasukoha.
+      await window.reloadData();
+      window.toast(status==='present'?'Kohalolek ja makse kinnitatud':'Kohalolek salvestatud');
       return true;
     }catch(error){window.toast(error?.message||'Kohaloleku salvestamine ebaõnnestus');return false}
     finally{busy=false}
