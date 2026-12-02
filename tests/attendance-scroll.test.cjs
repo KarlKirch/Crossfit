@@ -66,6 +66,6 @@ test('Külaliste kohaloleku ja makse korral taastatakse modaali kerimine',()=>{
   assert.match(app,/await window\.loadData\(\);\s*render\(\);\s*restoreTrainingScroll\(saved\)/);
   assert.match(app,/await reloadData\(paid\?'Märgitud tasutuks':'Märgitud tasumata'\);/);
   assert.doesNotMatch(app,/await reloadData\(paid\?'Märgitud tasutuks':'Märgitud tasumata'\);render\(\)/);
-  assert.match(html,/attendance-stats\.js\?v=3/);
-  assert.match(sw,/attendance-stats\.js\?v=3/);
+  assert.match(html,/attendance-stats\.js\?v=4/);
+  assert.match(sw,/attendance-stats\.js\?v=4/);
 });
