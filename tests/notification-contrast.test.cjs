@@ -29,5 +29,5 @@ test('Uus kujundus jõuab PWA vahemällu',()=>{
  }
  assert.match(app,/const APP_VERSION='6\.4\.22'/);
  assert.match(sw,/crossfit-app-v135/);
- assert.match(app,/sw\.js\?v=128/);
+ assert.match(app,/sw\.js\?v=135/);
 });
