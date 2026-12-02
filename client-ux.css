@@ -493,3 +493,26 @@ body .td-attendee-actions .td-action-short{display:none}
     letter-spacing:-.1px;
   }
 }
+
+/* Osalejate lihtne kohalolekumärkimine: üks valik kahest, ilma tasu-nuputa. */
+body .td-attendee-meta .td-person-credit{display:inline;font-size:11px}
+body .td-attendee-actions > .td-attendance-mark{
+  flex:1 1 0;min-width:0;min-height:40px;
+  color:#F0F6EE;background:#324339;border:1px solid #688575;
+  border-radius:10px;font-size:12px;font-weight:850;
+  cursor:pointer;
+}
+body .td-attendee-actions > .td-attendance-mark.td-attendance-present{
+  color:#162A18;background:#B9EA6F;border-color:#B9EA6F;
+}
+body .td-attendee-actions > .td-attendance-mark.td-attendance-absent{
+  color:#342027;background:#F4B6B6;border-color:#F4B6B6;
+}
+body .td-attendee-actions > .td-attendance-mark:focus-visible{
+  outline:3px solid #B9EA6F;outline-offset:2px;
+}
+@media(max-width:600px){
+  body .td-attendee-actions > .td-attendance-mark{
+    min-height:40px;font-size:12px;padding:8px;
+  }
+}
