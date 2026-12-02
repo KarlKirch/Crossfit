@@ -89,8 +89,8 @@ test('Äpi failid ja versioon on omavahel kooskõlas',()=>{
  assert.match(html,/photo-archive\.js\?v=1/);
  assert.match(html,/photo-archive\.css\?v=1/);
  assert.match(sw,/photo-archive\.js\?v=1/);
- assert.match(sw,/crossfit-app-v128/);
- assert.match(app,/APP_VERSION='6\.4\.15'/);
- assert.equal(v.app_version,'6.4.15');
- assert.equal(v.worker_version,128);
+ assert.equal(v.worker_version,Number(sw.match(/crossfit-app-v(\d+)/)[1]));
+ assert.equal(v.app_version,app.match(/APP_VERSION='([^']+)'/)[1]);
+ assert.match(v.app_version,/^\d+\.\d+\.\d+$/);
+ assert.ok(v.worker_version>0);
 });
