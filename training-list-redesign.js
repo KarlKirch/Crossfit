@@ -38,6 +38,7 @@
       :'<span class="tl-pill tl-neutral">Toimunud</span>';
     if(!trainer&&reg?.status==='confirmed')return '<span class="tl-pill tl-booked">Registreeritud</span>';
     if(!trainer&&reg?.status==='waitlist')return '<span class="tl-pill tl-waiting">Ootenimekirjas</span>';
+    if(!window.registrationIsOpen(t))return '<span class="tl-pill tl-waiting">Registreerimine suletud</span>';
     return c.free>0?'<span class="tl-pill tl-free">'+c.free+' vaba kohta</span>'
       :'<span class="tl-pill tl-waiting">Kohad täis</span>';
   }
@@ -59,7 +60,7 @@
     if(past)return '<button type="button" class="tl-action tl-action-secondary" onclick="openTraining('+id+')">Vaata treeningut'+svg.arrow+'</button>';
     if(reg)return '<button type="button" class="tl-action tl-action-secondary" onclick="openTraining('+id+')">'+
       (reg.status==='waitlist'?'Vaata ootenimekirja':'Vaata registreeringut')+svg.arrow+'</button>';
-    if(credit()<=0)return '<button type="button" class="tl-action tl-action-secondary" onclick="openTraining('+id+')">Vaata treeningut'+svg.arrow+'</button>';
+    if(!window.registrationIsOpen(t)||credit()<=0)return '<button type="button" class="tl-action tl-action-secondary" onclick="openTraining('+id+')">Vaata treeningut'+svg.arrow+'</button>';
     return '<button type="button" class="tl-action tl-action-main" data-register-id="'+id+'" onclick="crossfitTrainingList.quickRegister('+id+')">'+
       (c.free>0?'Registreeru · 1 krediit':'Liitu ootenimekirjaga')+svg.arrow+'</button>';
   }
@@ -121,7 +122,7 @@
     const n=Number(id);
     if(!Number.isSafeInteger(n)||n<=0||busy.has(n))return;
     const t=s.trainings.find(x=>Number(x.id)===n);
-    if(window.isTrainer()||!t||t.status!=='published'||new Date(t.starts_at).getTime()<=Date.now()||mine(t)||credit()<=0)return;
+    if(window.isTrainer()||!t||!window.registrationIsOpen(t)||new Date(t.starts_at).getTime()<=Date.now()||mine(t)||credit()<=0)return;
     busy.add(n);
     const buttons=[...document.querySelectorAll('button[data-register-id="'+n+'"]')];
     const originals=buttons.map(button=>button.innerHTML);
