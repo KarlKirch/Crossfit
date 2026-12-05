@@ -63,6 +63,12 @@ function confirmedFor(tid){return regsFor(tid).filter(r=>r.status==='confirmed')
 function waitlistFor(tid){return regsFor(tid).filter(r=>r.status==='waitlist').sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)||a.id-b.id)}
 function mineFor(tid){return regsFor(tid).find(r=>r.user_id===state.session?.user?.id&&['confirmed','waitlist'].includes(r.status))}
 function mineAnyFor(tid){return regsFor(tid).find(r=>r.user_id===state.session?.user?.id)}
+function registrationIsOpen(t){
+  if(!t||t.status!=='published')return false;
+  if(!t.registration_closes_at)return true;
+  const closes=Date.parse(t.registration_closes_at);
+  return Number.isFinite(closes)&&closes>Date.now();
+}
 function upcomingTrainings(){return state.trainings.filter(t=>!t.archived_at&&new Date(t.starts_at)>now()&&(t.status==='published'||t.status==='cancelled')).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))}
 function pastTrainings(){return state.trainings.filter(t=>!t.archived_at&&new Date(t.starts_at)<=now()).sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at))}
 function activeUserPackages(uid=state.session?.user?.id){const n=Date.now();return state.userPackages.filter(p=>p.user_id===uid&&p.status==='active'&&(!p.expires_at||new Date(p.expires_at).getTime()>=n)&&(p.kind==='unlimited'||Number(p.credits_remaining)>0))}
@@ -492,7 +498,7 @@ function renderHome(){
 
 function trainingCard(t,trainer=isTrainer()){
   const c=confirmedFor(t.id).length,w=waitlistFor(t.id).length,m=mineFor(t.id),pct=Math.min(100,Math.round((c/Math.max(1,t.capacity))*100));
-  return `<div class="training-card ${t.status==='cancelled'?'cancelled-card':''}" onclick="openTraining(${t.id})"><div class="training-top"><div><div class="training-title">${t.status==='cancelled'?'✕ ':''}${esc(t.title)}</div><div class="training-time">${esc(dateTime(t.starts_at))}</div></div>${t.status==='cancelled'?'<span class="pill red">✕ EI TOIMU</span>':`<span class="pill ${c>=t.capacity?'amber':'green'}">${c}/${t.capacity}</span>`}</div><div class="training-meta"><span class="pill">${money(t.price_cents)}</span><span class="pill">${t.duration_minutes} min</span>${w?`<span class="pill amber">Ootel ${w}</span>`:''}${!trainer&&m?`<span class="pill ${m.status==='waitlist'?'amber':'green'}">${m.status==='waitlist'?'Ootenimekiri #'+waitPosition(t.id):'Registreeritud'}</span>`:''}</div><div class="progress ${c<t.capacity?'green':''}"><span style="width:${pct}%"></span></div></div>`;
+  return `<div class="training-card ${t.status==='cancelled'?'cancelled-card':''}" onclick="openTraining(${t.id})"><div class="training-top"><div><div class="training-title">${t.status==='cancelled'?'✕ ':''}${esc(t.title)}</div><div class="training-time">${esc(dateTime(t.starts_at))}</div></div>${t.status==='cancelled'?'<span class="pill red">✕ EI TOIMU</span>':`<span class="pill ${c>=t.capacity?'amber':'green'}">${c}/${t.capacity}</span>`}</div><div class="training-meta"><span class="pill">${money(t.price_cents)}</span><span class="pill">${t.duration_minutes} min</span>${t.status==='published'&&!registrationIsOpen(t)?'<span class="pill amber">Registreerimine suletud</span>':''}${w?`<span class="pill amber">Ootel ${w}</span>`:''}${!trainer&&m?`<span class="pill ${m.status==='waitlist'?'amber':'green'}">${m.status==='waitlist'?'Ootenimekiri #'+waitPosition(t.id):'Registreeritud'}</span>`:''}</div><div class="progress ${c<t.capacity?'green':''}"><span style="width:${pct}%"></span></div></div>`;
 }
 
 function renderTrainings(){const list=state.trainingTab==='upcoming'?upcomingTrainings():pastTrainings();return `<div class="page-head"><div><h1 class="page-title">Treeningud</h1><div class="page-sub">Vaata treeninguid, registreeru või halda aegu.</div></div>${isTrainer()?'<button class="page-action" onclick="openTrainingForm()">+ Lisa</button>':''}</div><div class="segment"><button class="${state.trainingTab==='upcoming'?'on':''}" onclick="setTrainingTab('upcoming')">Tulevased</button><button class="${state.trainingTab==='past'?'on':''}" onclick="setTrainingTab('past')">Möödunud</button></div><div class="stack">${list.map(t=>trainingCard(t)).join('')||'<div class="empty">Selles vaates treeninguid ei ole.</div>'}</div>`}
@@ -546,7 +552,10 @@ function backdropClose(e){if(e.target.classList.contains('sheet-backdrop'))close
 
 function openTraining(id){state.modal='training';state.modalData=Number(id);render()}
 function trainingDetail(t){const c=confirmedFor(t.id),w=waitlistFor(t.id),mine=mineFor(t.id),past=new Date(t.starts_at)<=now(),deadline=cancellationDeadline(t),late=deadline<now();let action='';if(t.status==='cancelled')action='<div class="card" style="color:#a3293b;background:#fff1f2;font-weight:800">✕ TREENING EI TOIMU – treening on tühistatud.</div>';
-  if(t.status==='cancelled'){}else if(isTrainer()) action=`<div class="training-actions"><button class="btn btn-soft" onclick="openTrainingForm(${t.id})">Muuda</button><button class="btn btn-soft" onclick="copyTraining(${t.id})">Kopeeri</button>${t.status!=='cancelled'&&!past?`<button class="btn btn-danger" onclick="cancelTraining(${t.id})">Tühista</button>`:''}<button class="btn btn-danger" onclick="deleteTraining(${t.id})">Kustuta</button></div>`;
+  if(t.status==='cancelled'){}else if(isTrainer()) action=`<div class="training-actions"><button class="btn btn-soft" onclick="openTrainingForm(${t.id})">Muuda</button>${!past?`<button class="btn btn-soft" onclick="setTrainingRegistration(${t.id},${!registrationIsOpen(t)})">${registrationIsOpen(t)?'Sulge registreerimine':'Ava registreerimine'}</button>`:''}<button class="btn btn-soft" onclick="copyTraining(${t.id})">Kopeeri</button>${t.status!=='cancelled'&&!past?`<button class="btn btn-danger" onclick="cancelTraining(${t.id})">Tühista</button>`:''}<button class="btn btn-danger" onclick="deleteTraining(${t.id})">Kustuta</button></div>`;
+  else if(!past&&t.status==='published'&&!registrationIsOpen(t)){
+    action='<div class="card" role="status">Registreerimine ei ole sellele tunnile veel avatud.</div>';
+  }
   else if(!past&&t.status==='published'){
     if(mine) action=`<div class="detail-block"><h3>Sinu registreering</h3><div class="training-meta">${mine.status==='waitlist'?`<span class="pill amber">Ootenimekiri #${waitPosition(t.id)}</span>`:'<span class="pill green">Registreeritud</span>'}${paymentPill(mine.payment_status)}</div><div class="training-actions"><button class="btn btn-soft" onclick="openCalendar(${t.id})">Lisa kalendrisse</button><button class="btn btn-danger" onclick="cancelRegistration(${t.id})">Tühista registreering</button></div>${mine.status==='confirmed'&&late?'<div class="card-sub" style="margin-top:8px;color:#9b3d43">Tasuta tühistamise aeg on möödas. Tühistada saab, kuid treeningkorda või tasu ei tagastata.</div>':''}</div>`;
     else {const hasPackage=totalCredits()>0||activeUserPackages().some(p=>p.kind==='unlimited'),full=c.length>=t.capacity;action=`<div class="detail-block"><h3>${full?'Treening on täis':'Registreeru'}</h3><div class="card-sub">${full?'Saad liituda ootenimekirjaga. Koha vabanemisel liigud automaatselt trenni.':'Vali, kuidas soovid treeningu eest arvestada.'}</div><div class="training-actions">${hasPackage&&/crossfit/i.test(t.title)?`<button class="btn btn-primary" onclick="registerTraining(${t.id},true)">${full?'Ootenimekirja paketiga':'Kasuta paketti'}</button>`:''}<button class="btn btn-soft" onclick="registerTraining(${t.id},false)">${full?'Liitu ootenimekirjaga':'Registreeru · tasun eraldi'}</button></div></div>`}
@@ -568,6 +577,24 @@ function weekday(dateStr){const [y,m,d]=dateStr.split('-').map(Number),x=new Dat
 async function saveTrainingForm(id){const date=document.getElementById('tfDate').value,time=document.getElementById('tfTime').value,title=document.getElementById('tfTitle').value.trim(),duration=+document.getElementById('tfDuration').value,capacity=+document.getElementById('tfCapacity').value,price=Math.round(+document.getElementById('tfPrice').value*100),cancel=+document.getElementById('tfCancel').value,workout=document.getElementById('tfWorkout').value.trim(),note=document.getElementById('tfNote').value.trim();if(!date||!time||!title||capacity<1){toast('Kontrolli treeningu andmeid');return}try{if(id){await api(`wod_trainings?id=eq.${id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({title,starts_at:tallinnLocalToIso(date,time),duration_minutes:duration,capacity,price_cents:price,cancellation_hours:cancel,workout:workout||null,note:note||null,updated_at:new Date().toISOString()})})}else{const weeks=Math.max(1,Math.min(12,+document.getElementById('tfWeeks')?.value||1)),days=[...document.querySelectorAll('.tfDay:checked')].map(x=>+x.value),baseWd=weekday(date),chosen=days.length?days:[baseWd],rows=[];for(let w=0;w<weeks;w++){for(const wd of chosen){const delta=w*7+(wd-baseWd);if(delta<0&&w===0)continue;const d=addDays(date,delta);rows.push({created_by:state.session.user.id,title,starts_at:tallinnLocalToIso(d,time),duration_minutes:duration,capacity,price_cents:price,cancellation_hours:cancel,workout:workout||null,note:note||null,status:'published'})}}await api('wod_trainings',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(rows)})}state.modal=null;state.modalData=null;await reloadData(id?'Treening uuendatud':'Treening avaldatud')}catch(e){toast(e.message)}}
 function copyTraining(id){const t=state.trainings.find(x=>x.id===id);if(!t)return;const d={...t};delete d.id;const p=localParts(t.starts_at);d.starts_at=tallinnLocalToIso(addDays(p.date,7),p.time);d.duration_minutes=90;d.cancellation_hours=2;d.note='';openTrainingForm(d)}
 function copyLatestTraining(){const list=[...state.trainings].sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at));if(!list.length){openTrainingForm();return}copyTraining(list[0].id)}
+async function setTrainingRegistration(id,open){
+  if(!isTrainer()){toast('Ainult administraator saab registreerimist muuta.');return;}
+  const t=state.trainings.find(x=>Number(x.id)===Number(id));
+  if(!t||t.status!=='published'||new Date(t.starts_at)<=now()){
+    toast('Selle treeningu registreerimist ei saa muuta.');return;
+  }
+  const msg=open?'Avada registreerimine ka avalikul kodulehel?':'Sulgeda registreerimine nii äpis kui avalikul kodulehel?';
+  if(!confirm(msg))return;
+  try{
+    await api('wod_trainings?id=eq.'+encodeURIComponent(id),{
+      method:'PATCH',
+      headers:{Prefer:'return=minimal'},
+      body:JSON.stringify({registration_closes_at:open?null:new Date().toISOString(),updated_at:new Date().toISOString()})
+    });
+    await reloadData(open?'Registreerimine avatud':'Registreerimine suletud');
+    state.modal='training';state.modalData=Number(id);render();
+  }catch(e){toast(e.message)}
+}
 async function cancelTraining(id){if(!confirm('Tühistada treening? Kõigile selle eest krediiti kasutanud osalejatele tagastatakse krediit, ka siis kui treeningu aeg on juba möödas. Registreerunutele saadetakse teavitus.'))return;try{await rpc('wod_cancel_training',{p_training_id:id});state.modal=null;await reloadData('Treening tühistatud. Kasutatud krediidid tagastati.')}catch(e){toast(e.message)}}
 async function deleteTraining(id){
   if(!isTrainer()){toast('Treeningu eemaldamine on ainult treenerile.');return}
@@ -598,7 +625,10 @@ async function deleteTraining(id){
     await reloadData(result==='deleted'?'Treening kustutatud.':'Treening eemaldatud ajaloost. Registreeringud ja krediidi- ning makseandmed säilisid.');
   }catch(e){toast(e.message||'Treeningu eemaldamine ebaõnnestus.')}
 }
-async function registerTraining(id,useCredit){try{await rpc('wod_register',{p_training_id:id,p_use_credit:useCredit});await reloadData('Registreerimine õnnestus');state.modal='training';state.modalData=id;render()}catch(e){toast(e.message)}}
+async function registerTraining(id,useCredit){
+ const training=state.trainings.find(t=>Number(t.id)===Number(id));
+ if(!training||!registrationIsOpen(training)){toast('Registreerimine ei ole sellele tunnile veel avatud.');return;}
+ try{await rpc('wod_register',{p_training_id:id,p_use_credit:useCredit});await reloadData('Registreerimine õnnestus');state.modal='training';state.modalData=id;render()}catch(e){toast(e.message)}}
 async function cancelRegistration(id){const t=state.trainings.find(x=>x.id===id),late=t&&cancellationDeadline(t)<now();const text=late?'Tasuta tühistamise aeg on möödas. Tühistamisel treeningkorda või tasu ei tagastata. Kas jätkata?':'Kas tühistada registreering?';if(!confirm(text))return;try{await rpc('wod_cancel_registration',{p_training_id:id});await reloadData(late?'Registreering tühistatud hilise tühistusena':'Registreering tühistatud');state.modal='training';state.modalData=id;render()}catch(e){toast(e.message)}}
 async function trainerCancelBooking(registrationId,isGuest){
   if(!isTrainer()){toast('Ainult treener saab registreeringut eemaldada.');return;}
