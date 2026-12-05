@@ -45,6 +45,7 @@
     const {free}=seatCount(t),mine=booking(t);
     if(mine?.status==='confirmed')return '<span class="home-status home-status-booked">Registreeritud</span>';
     if(mine?.status==='waitlist')return '<span class="home-status home-status-waiting">Ootenimekirjas</span>';
+    if(!window.registrationIsOpen(t))return '<span class="home-status home-status-waiting">Registreerimine suletud</span>';
     return free>0
       ?'<span class="home-status home-status-available">'+free+' vaba kohta</span>'
       :'<span class="home-status home-status-waiting">Kohad täis</span>';
@@ -57,6 +58,7 @@
     const id=numericId(t),mine=booking(t),free=seatCount(t).free,credits=userBalance();
     if(mine)return '<button type="button" class="home-primary-cta" onclick="openTraining('+id+')">'+
       (mine.status==='waitlist'?'Vaata ootenimekirja kohta':'Vaata oma registreeringut')+svg.right+'</button>';
+    if(!window.registrationIsOpen(t))return '<button type="button" class="home-primary-cta" onclick="openTraining('+id+')">Vaata treeningu infot'+svg.right+'</button>';
     if(credits<=0)return '<button type="button" class="home-primary-cta" onclick="go('+"'people'"+')">Vaata treeningkrediiti'+svg.right+'</button>';
     return '<button type="button" class="home-primary-cta" onclick="registerTraining('+id+')">'+
       (free>0?'Registreeru treeningule':'Liitu ootenimekirjaga')+svg.right+'</button>';
@@ -111,8 +113,8 @@
     const nextBooked=future.find(t=>s.registrations.some(r=>r.user_id===uid&&r.training_id===t.id&&r.status==='confirmed'));
     // Too fookusesse järgmine registreerimata aeg; kui kõik ajad on
     // juba broneeritud, näita järgmise treeningu registreeringut.
-    const openSpot=future.find(t=>t.status==='published'&&!booking(t)&&seatCount(t).free>0);
-    const availableToBook=openSpot||future.find(t=>t.status==='published'&&!booking(t));
+    const openSpot=future.find(t=>window.registrationIsOpen(t)&&!booking(t)&&seatCount(t).free>0);
+    const availableToBook=openSpot||future.find(t=>window.registrationIsOpen(t)&&!booking(t));
     const spotlight=availableToBook||future[0]||null;
     const later=future.filter(t=>t.id!==spotlight?.id).slice(0,3);
     const credits=userBalance();
