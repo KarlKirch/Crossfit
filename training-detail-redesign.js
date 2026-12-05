@@ -158,8 +158,10 @@
   }
   function trainerActions(t,id,closed){
     return block('Treeneri tegevused',
+      (t.status==='published'&&!closed?'<p role="status">Registreerimine: <strong>'+(window.registrationIsOpen(t)?'avatud':'suletud')+'</strong></p>':'')+
       '<div class="td-actions">'+
         btn('openTrainingForm('+id+')','Muuda treeningut')+
+        (t.status==='published'&&!closed?btn('setTrainingRegistration('+id+','+(!window.registrationIsOpen(t))+')',window.registrationIsOpen(t)?'Sulge registreerimine':'Ava registreerimine','secondary'):'')+
         btn('copyTraining('+id+')','Kopeeri treening','secondary')+'</div>'+
       '<details class="td-danger-zone"><summary>Treeningu tühistamine ja kustutamine</summary>'+
         '<div class="td-actions">'+
@@ -201,6 +203,7 @@
       }
       return block('Sinu registreering',content,'td-booking-section');
     }
+    if(!window.registrationIsOpen(t))return block('Registreerimine','<p role="status">Registreerimine ei ole sellele tunnile veel avatud.</p>','td-booking-section');
     const credits=Number(window.totalCredits?.()??0), full=c.free<=0;
     const creditButton=credits>0?
       btn('registerTraining('+id+')',full?'Liitu ootenimekirjaga · 1 krediit':'Kasuta 1 treeningkrediit'):'';
