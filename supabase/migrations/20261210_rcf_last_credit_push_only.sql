@@ -57,10 +57,13 @@ FOR EACH ROW EXECUTE FUNCTION private.wod_notify_last_credit_used();
 
 -- Eelmise kahe kanaliga lahenduse e-kirjade järjekord on kasutamata.
 DO $guard$
+DECLARE v_count bigint;
 BEGIN
- IF to_regclass('private.wod_credit_email_outbox') IS NOT NULL
-    AND (SELECT count(*) FROM private.wod_credit_email_outbox) <> 0 THEN
-   RAISE EXCEPTION 'Email outbox not empty; review entries first';
+ IF to_regclass('private.wod_credit_email_outbox') IS NOT NULL THEN
+   EXECUTE 'SELECT count(*) FROM private.wod_credit_email_outbox' INTO v_count;
+   IF v_count <> 0 THEN
+     RAISE EXCEPTION 'Email outbox not empty; review entries first';
+   END IF;
  END IF;
 END;
 $guard$;
