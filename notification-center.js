@@ -9,7 +9,7 @@
   if(!s||typeof window.renderNotifications!=='function')return;
   const previous=window.renderNotifications;
   const esc=value=>window.esc(value);
-  const IMPORTANT=new Set(['waitlist_promoted','training_cancelled','training_changed','training_details_changed','training_full','private_message','cash_booking','trainer_registration','join_request']);
+  const IMPORTANT=new Set(['waitlist_promoted','training_cancelled','training_changed','training_details_changed','training_full','private_message','cash_booking','trainer_registration','join_request','credit_exhausted']);
   const CATEGORIES={
     registration_confirmed:{name:'Registreering',icon:'check'},
     waitlist_joined:{name:'Ootenimekiri',icon:'clock'},
@@ -24,7 +24,8 @@
     cash_booking:{name:'Registreerumine',icon:'bell'},
     trainer_registration:{name:'Registreerumine',icon:'bell'},
     join_request:{name:'Liitumistaotlus',icon:'users'},
-    join_decision:{name:'Liitumise otsus',icon:'check'}
+    join_decision:{name:'Liitumise otsus',icon:'check'},
+    credit_exhausted:{name:'Krediit otsas',icon:'alert'}
   };
   const svg={
     check:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5 11-11"/></svg>',
