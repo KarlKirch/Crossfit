@@ -11,7 +11,7 @@ test('AI-pildilugemine ei ole äppi ühendatud ja server on maksepäringuteks su
  assert.doesNotMatch(edge,/api\.openai\.com/);
 });
 test('Praegune versioon kasutab foto ja käsitsi kava salvestamist',()=>{
- assert.match(read('app.js'),/const APP_VERSION='6\.4\.22'/);
+ assert.match(read('app.js'),/const APP_VERSION='6\.4\.23'/);
  assert.match(read('index.html'),/wod-bank\.js\?v=15/);
  assert.match(read('sw.js'),/wod-review-ui\.js\?v=11/);
 });
