@@ -36,9 +36,9 @@ test('Monochrome RCF notification badge is truly transparent PNG, not launcher i
 });
 test('App installs new service worker and new notification assets',()=>{
   const app=read('app.js'),html=read('index.html'),sw=read('sw.js');
-  assert.match(app,/const APP_VERSION='6\.4\.24'/);
-  assert.match(app,/sw\.js\?v=138/);
-  assert.match(html,/app\.js\?v=103/);
-  assert.match(sw,/const CACHE='crossfit-app-v138'/);
-  assert.match(sw,/app\.js\?v=103/);
+  assert.match(app,/const APP_VERSION='6\.4\.25'/);
+  assert.match(app,/sw\.js\?v=139/);
+  assert.match(html,/app\.js\?v=104/);
+  assert.match(sw,/const CACHE='crossfit-app-v139'/);
+  assert.match(sw,/app\.js\?v=104/);
 });
