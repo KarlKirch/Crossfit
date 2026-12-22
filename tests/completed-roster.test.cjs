@@ -71,6 +71,16 @@ test('Serveri SQL lubab kinnitatud liikmele ainult toimunud treeningute tegeliku
  assert.match(sql,/REVOKE ALL .* FROM PUBLIC,anon/);
  assert.match(sql,/GRANT EXECUTE .* TO authenticated/);
 });
+test('CrossFit alustajale kohalolijad tulevad sama kaitstud serveripäringuga',()=>{
+ const sql=read('supabase/migrations/20261222_rcf_completed_attendees_includes_beginners.sql');
+ assert.match(sql,/CREATE OR REPLACE FUNCTION public\\.wod_completed_attendees_secure/);
+ assert.match(sql,/lower\\(btrim\\(t\\.title\\)\\) IN \\('crossfit','crossfit alustajale'\\)/);
+ assert.match(sql,/private\\.wod_is_active_user\\(\\)/);
+ assert.match(sql,/g\\.attendance_status='present'/);
+ assert.match(sql,/a\\.status='present'/);
+ assert.match(sql,/t\\.status='published'/);
+ assert.match(sql,/t\\.archived_at IS NULL/);
+});
 test('Uued failid ja äpi versioon on seotud',()=>{
  const html=read('index.html'),sw=read('sw.js'),app=read('app.js'),
  version=JSON.parse(read('version.json'));
