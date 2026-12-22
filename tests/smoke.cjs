@@ -165,7 +165,10 @@ test('Treeneri bränd ja kliendi kiire avaleht on erinevad',()=>{
     context.state.profile.user_id=role==='trainer'?uid:clientId;
     context.state.session.user.id=context.state.profile.user_id;
     context.state.modal=null;context.state.view='home';context.render();
-    if(role==='trainer')assert(htmlRoot.innerHTML.includes('rcf-brand-hero'));
+    if(role==='trainer'){
+       assert(htmlRoot.innerHTML.includes('tb-dashboard-simple'));
+       assert(!htmlRoot.innerHTML.includes('WOD-pank'));
+     }
     else{
       assert(!htmlRoot.innerHTML.includes('rcf-brand-hero'));
       assert(htmlRoot.innerHTML.includes('rcf-client-home'));
