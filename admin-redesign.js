@@ -86,6 +86,7 @@
       ])+
       group('Aruanded ja andmed','Vaata tulemusi või ekspordi andmed.',[
         item(ic.chart,'Statistika','Täituvus, osalemised ja aktiivsus viimase 90 päeva jooksul','openStats()'),
+        item(ic.chart,'Nuppude kasutus','Anonüümne vajutuste arv viimase 30 päeva jooksul','crossfitCoachWorkflow.openUsage()'),
         item(ic.download,'Ekspordi andmed','Laadi kliendid, krediidid, treeningud ja teated CSV-faili','crossfitAdmin.exportData()')
       ])+
       '<p class="ad-privacy">Eksport sisaldab klientide ja registreeringute isikuandmeid. Hoia allalaaditud fail privaatsena.</p>'+
