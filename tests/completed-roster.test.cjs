@@ -86,9 +86,9 @@ test('CrossFit alustajale kohalolijad tulevad sama kaitstud serveripäringuga',(
 test('Uued failid ja äpi versioon on seotud',()=>{
  const html=read('index.html'),sw=read('sw.js'),app=read('app.js'),
  version=JSON.parse(read('version.json'));
- assert.match(html,/completed-roster\.js\?v=2/);
+ assert.match(html,/completed-roster\.js\?v=3/);
  assert.match(html,/completed-roster\.css\?v=1/);
- assert.match(sw,/completed-roster\.js\?v=2/);
+ assert.match(sw,/completed-roster\.js\?v=3/);
  assert.equal(version.worker_version,Number(sw.match(/crossfit-app-v(\d+)/)[1]));
  assert.equal(version.app_version,app.match(/APP_VERSION='([^']+)'/)[1]);
  assert.match(version.app_version,/^\d+\.\d+\.\d+$/);
