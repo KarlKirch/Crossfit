@@ -29,10 +29,10 @@ test('Kõik CrossFiti põhivaated kuvavad sama registreerimisolekut',()=>{
 });
 test('Vahemälu sisaldab kõigi muudetud failide värskeid versioone',()=>{
   const html=read('index.html'),sw=read('sw.js');
-  for(const file of ['app.js?v=102','training-list-redesign.js?v=10','training-detail-redesign.js?v=19','home-redesign.js?v=4']){
+  for(const file of ['app.js?v=103','training-list-redesign.js?v=10','training-detail-redesign.js?v=20','home-redesign.js?v=4']){
     assert.ok(html.includes('./'+file),'HTML missing '+file);
     assert.ok(sw.includes("'./"+file+"'"),'Worker missing '+file);
   }
-  assert.equal(JSON.parse(read('version.json')).worker_version,137);
-  assert.match(sw,/crossfit-app-v137/);
+  assert.equal(JSON.parse(read('version.json')).worker_version,138);
+  assert.match(sw,/crossfit-app-v138/);
 });
