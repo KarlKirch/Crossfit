@@ -31,31 +31,68 @@
     const name=String(profile(uid)?.display_name||'Kasutaja');
     return '<span class="cl-avatar-fallback">'+esc(name.trim().slice(0,1).toLocaleUpperCase('et')||'?')+'</span>';
   }
+  function attendedEvents(uid){
+    const events=Array.isArray(s.coachAttendanceEvents)?s.coachAttendanceEvents:[];
+    const byTraining=new Map();
+    for(const ev of events){
+      if(ev.user_id!==uid)continue;
+      const tid=Number(ev.training_id);
+      if(!Number.isSafeInteger(tid)||tid<=0)continue;
+      const old=byTraining.get(tid);
+      if(!old||ev.attendance_status==='present')byTraining.set(tid,ev);
+    }
+    // Kui koondpäring ei vastanud, kasuta ainult äpis märgitud kohalolekuid,
+    // mitte varasemaid registreeringuid.
+    if(!Array.isArray(s.coachAttendanceEvents)){
+      for(const r of s.registrations||[]){
+        if(r.user_id!==uid||r.status!=='confirmed')continue;
+        const t=(s.trainings||[]).find(x=>Number(x.id)===Number(r.training_id));
+        const att=s.attendanceRows?.find(x=>Number(x.registration_id)===Number(r.id));
+        if(!t||!att||t.status!=='published'||t.archived_at)continue;
+        byTraining.set(Number(t.id),{training_id:t.id,training_title:t.title,
+          starts_at:t.starts_at,attendance_status:att.status,source:'app'});
+      }
+    }
+    return [...byTraining.values()].sort((x,y)=>Date.parse(y.starts_at)-Date.parse(x.starts_at));
+  }
   function registrationStats(uid){
     const now=Date.now(),trainings=mapTrainings();
-    let confirmedFuture=0,waiting=0,attended=0,lastAttended=0;
+    let confirmedFuture=0,waiting=0;
     const upcoming=[],history=[];
     for(const r of(s.registrations||[])){
       if(r.user_id!==uid)continue;
       const t=trainings.get(Number(r.training_id));
       if(!t)continue;
-      const date=Date.parse(t.starts_at);
-      const row={r,t,date};
+      const date=Date.parse(t.starts_at),row={r,t,date};
       const isFuture=t.status==='published'&&date>now&&['confirmed','waitlist'].includes(r.status);
       if(isFuture){
         upcoming.push(row);
         if(r.status==='confirmed')confirmedFuture++;
         else waiting++;
-      }else{
-        history.push(row);
-        if(r.status==='confirmed'&&t.status!=='cancelled'&&date<=now&&Number.isFinite(date)){
-          attended++;lastAttended=Math.max(lastAttended,date);
-        }
-      }
+      }else history.push(row);
     }
+    const attendance=attendedEvents(uid);
+    const present=attendance.filter(x=>x.attendance_status==='present');
+    const attended=present.length;
+    const lastAttended=present.length?Date.parse(present[0].starts_at):0;
     upcoming.sort((a,b)=>a.date-b.date);
     history.sort((a,b)=>b.date-a.date);
-    return {confirmedFuture,waiting,attended,lastAttended,upcoming,history};
+    return {confirmedFuture,waiting,attended,lastAttended,upcoming,history,attendance};
+  }
+  function attendanceHistory(uid){
+    const entries=attendedEvents(uid);
+    return '<details class="cl-detail-section" open><summary>Tegelikud kohalolekud <span>'+
+      entries.filter(x=>x.attendance_status==='present').length+'</span></summary>'+
+      (entries.length?entries.slice(0,30).map(ev=>{
+        const tid=Number(ev.training_id);
+        return '<button type="button" class="cl-history-row" onclick="openTraining('+tid+')">'+
+          '<span class="cl-history-icon">✓</span><span><strong>'+esc(ev.training_title||'CrossFit')+
+          '</strong><small>'+esc(fmt(ev.starts_at,true))+
+          (ev.source==='website'?' · kodulehelt':'')+'</small></span>'+
+          '<em class="'+(ev.attendance_status==='present'?'confirmed':'cancelled')+'">'+
+          (ev.attendance_status==='present'?'Kohal':'Puudus')+'</em></button>';
+      }).join(''):'<p>Treeneri kinnitatud kohalolekud puuduvad.</p>')+
+      (entries.length>30?'<p>Näidatud viimased 30 kirjet.</p>':'')+'</details>';
   }
   function customers(){
     const removed=removedMap();
@@ -154,7 +191,7 @@
       [['name','Nime järgi'],['credit','Krediidi järgi'],['recent','Viimati treeninud']].map(([id,label])=>
         '<option value="'+id+'"'+(state.sort===id?' selected':'')+'>'+label+'</option>').join('')+'</select></div>'+
       '<div id="clResultList" class="cl-list" aria-live="polite">'+rows(matches)+'</div>'+
-      '<p class="cl-data-note">Osalemiste ja treeningute ajalugu põhineb rakendusse laaditud andmetel. Varasemad treeningud ei pruugi täielikult sisalduda.</p>'+
+      '<p class="cl-data-note">Kohalolekute arvestus ühendab äpi ja e-posti alusel seotud kodulehe registreeringud. Näidatakse kuni viimase 365 päeva andmeid.</p>'+
       '</div>';
   }
   function refreshResults(){
@@ -215,9 +252,10 @@
       '<div class="cl-detail-stats">'+
       '<div><strong>'+countText(n)+'</strong><span>Krediiti alles</span></div>'+
       '<div><strong>'+stat.confirmedFuture+'</strong><span>Tulevasi treeninguid</span></div>'+
-      '<div><strong>'+stat.attended+'</strong><span>Varasemaid broneeringuid</span></div>'+
+      '<div><strong>'+stat.attended+'</strong><span>Kohal käidud</span></div>'+
       '<div><strong>'+stat.waiting+'</strong><span>Ootel</span></div></div>'+
       (window.crossfitAttendance?.clientCard(uid)||'')+
+      attendanceHistory(uid)+
       '<div class="cl-detail-actions">'+(removed?
         '<button type="button" class="cl-button cl-button-main" onclick="crossfitClientDirectory.restore('+"'"+uid+"'"+')">Taasta klient</button>':
         '<button type="button" class="cl-button cl-button-main" onclick="openAddCredits('+"'"+uid+"'"+')">Lisa krediiti</button>')+
@@ -225,7 +263,7 @@
       '<button type="button" class="cl-button cl-button-outline" onclick="closeModal()">Sulge</button></div>'+
       '<section class="cl-detail-section"><h3>Tulevased registreeringud <span>'+stat.upcoming.length+'</span></h3>'+
       (stat.upcoming.length?stat.upcoming.slice(0,12).map(bookingItem).join(''):'<p>Klient pole tulevastele treeningutele registreeritud.</p>')+'</section>'+
-      '<details class="cl-detail-section" open><summary>Treeningute ajalugu <span>'+stat.history.length+'</span></summary>'+
+      '<details class="cl-detail-section"><summary>Registreeringute ajalugu <span>'+stat.history.length+'</span></summary>'+
       (stat.history.length?stat.history.slice(0,20).map(bookingItem).join(''):'<p>Laaditud perioodis varasemaid registreeringuid pole.</p>')+
       (stat.history.length>20?'<p>Kuvatud viimased 20 kirjet.</p>':'')+
       '<p class="cl-detail-hint">Ajalugu põhineb laaditud treeningutel (kuni viimased 365 päeva) ning ei pruugi sisaldada kogu varasemat osalemist.</p></details>'+
