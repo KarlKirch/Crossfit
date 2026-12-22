@@ -141,7 +141,10 @@
   }
   function render(){
     if(!s.profile||!s.session?.user)return previous();
-    const trainer=window.isTrainer(),list=future();
+    // Treenerile näita lihtsat töölauda (trainer-dashboard.js), mitte
+    // vana kirju brändi-avalettevõtet ja WOD-panga otseteed.
+    if(window.isTrainer())return previous();
+    const trainer=false,list=future();
     const booked=!trainer&&list.find(t=>myReg(t)?.status==='confirmed');
     const waiting=!trainer&&!booked&&list.find(t=>myReg(t)?.status==='waitlist');
     const t=trainer?list[0]||null:
