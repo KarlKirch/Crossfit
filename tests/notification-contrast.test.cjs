@@ -23,11 +23,11 @@ test('Teadete loetuks märkimine ei eemalda tumeda kujunduse kaitset',()=>{
 });
 test('Uus kujundus jõuab PWA vahemällu',()=>{
  const html=read('index.html'),sw=read('sw.js'),app=read('app.js');
- for(const asset of ['graphite-theme.css?v=5','forest-theme.css?v=13','app.js?v=103']){
+ for(const asset of ['graphite-theme.css?v=5','forest-theme.css?v=13','app.js?v=104']){
    assert.ok(html.includes(asset),asset+' puudub HTML-is');
    assert.ok(sw.includes(asset),asset+' puudub PWA vahemälust');
  }
- assert.match(app,/const APP_VERSION='6\.4\.24'/);
- assert.match(sw,/crossfit-app-v138/);
- assert.match(app,/sw\.js\?v=138/);
+ assert.match(app,/const APP_VERSION='6\.4\.25'/);
+ assert.match(sw,/crossfit-app-v139/);
+ assert.match(app,/sw\.js\?v=139/);
 });
