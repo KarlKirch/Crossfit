@@ -18,7 +18,8 @@ function test(name,fn){
 }
 test('Scripts included and in expected order',()=>{
   assert(jsFiles.length>=18,'Expected modular app scripts');
-  assert.equal(jsFiles.at(-1),'completed-roster.js');
+  assert.equal(jsFiles.at(-1),'coach-workflow.js');
+  assert(jsFiles.indexOf('coach-workflow.js')>jsFiles.indexOf('completed-roster.js'));
   assert(jsFiles.indexOf('completed-roster.js')>jsFiles.indexOf('photo-archive.js'));
   assert(jsFiles.indexOf('photo-archive.js')>jsFiles.indexOf('push-health.js'));
   assert(jsFiles.indexOf('push-health.js')>jsFiles.indexOf('attendance-stats.js'),
