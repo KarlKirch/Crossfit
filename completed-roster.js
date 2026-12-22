@@ -71,7 +71,8 @@
     const html=previousModal();
     if(s.modal!=='training'||!html)return html;
     const t=s.trainings.find(x=>Number(x.id)===Number(s.modalData));
-    if(!eligible(t))return html;
+    // Treener märgib kohalolekut samas osalejate nimekirjas; ära dubleeri nimeloendit.
+    if(!eligible(t)||(window.isTrainer()&&!s.clientPreview))return html;
     const id=safeId(t.id),target='<div class="td-content">';
     if(!html.includes(target))return html;
     if(!rowsByTraining.has(id)&&!requests.has(id))
