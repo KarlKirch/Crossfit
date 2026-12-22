@@ -8,7 +8,6 @@
   if(!s || !window.renderMine || !window.renderTrainings || !window.renderMore)return;
 
   const previousMine=window.renderMine;
-  const previousTrainings=window.renderTrainings;
   const previousMore=window.renderMore;
 
   const icons={
@@ -45,23 +44,7 @@
     return content.includes(before) ? content.replace(before,settings+before) : content+settings;
   };
 
-  window.renderTrainings=function(){
-    const content=previousTrainings();
-    if(!window.isTrainer())return content;
-    // WOD-panka ei kasutata igapäevaseks tööks: eemalda ainult otsetee, mitte andmed.
-    return content;
-    const rows=s.wodBank||[];
-    const pending=rows.filter(e=>e.status==='pending').length;
-    const review=rows.filter(e=>e.status==='review').length;
-    const summary=[pending?pending+' töötlemata':'',review?review+' kinnitamata':''].filter(Boolean).join(' · ')||
-      rows.length+' kirjet';
-    const entry=menu('WOD-pank','Treeningutekstid ja originaalfotod · '+summary,'openWodBank()',icons.bank);
-    const tools='<div class="trainer-wod-entry"><div class="section"><h2>Treeningute tööriistad</h2></div>'+
-      '<div class="menu-list">'+entry+'</div></div>';
-    const section='<div class="segment">';
-    return content.includes(section)?content.replace(section,tools+section):tools+content;
-  };
-
+  // WOD-panka ei tõsteta treeningute vaatesse. Andmed ja eraldi moodul säilivad.
   window.renderMore=function(){
     let content=previousMore();
     if(!window.isTrainer())return content;
