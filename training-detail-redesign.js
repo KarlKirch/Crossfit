@@ -58,9 +58,9 @@
         (duration?'<span>'+svg.clock+duration+' min</span>':'')+
         '<span>'+svg.users+c.confirmed.length+' / '+c.capacity+' registreerunud</span>'+
       '</div>'+
-      '<div class="td-hero-progress" role="meter" aria-label="Treeningu täituvus" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+filled+'"><span style="width:'+filled+'%"></span></div>'+
+      (!(trainer&&past(t))?'<div class="td-hero-progress" role="meter" aria-label="Treeningu täituvus" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+filled+'"><span style="width:'+filled+'%"></span></div>'+
       '<p class="td-hero-capacity">'+(c.free>0?c.free+' vaba '+(c.free===1?'koht':'kohta'):'Vabu kohti pole')+
-      (c.waitlisted.length?' · '+c.waitlisted.length+' ootenimekirjas':'')+'</p>'+
+      (c.waitlisted.length?' · '+c.waitlisted.length+' ootenimekirjas':'')+'</p>':'')+
     '</section>';
   }
   function block(title,body,className=''){
@@ -68,9 +68,10 @@
   }
   function workout(t){
     const text=String(t.workout||'').trim();
-    return block(svg.file+' Päeva treening / WOD',text?
-      '<div class="td-wod-body">'+esc(text)+'</div>':
-      '<p class="td-muted">Treener ei ole veel WOD-i lisanud.</p>','td-wod');
+    // Tühi tekst-WOD ei ole treeneri igapäevases vaates vajalik.
+    if(!text)return '';
+    return '<details class="td-secondary-tools"><summary>Päeva treeningu tekst</summary>'+
+      '<div class="td-wod-body">'+esc(text)+'</div></details>';
   }
   function trainingFinished(t){
     const start=Date.parse(t?.starts_at||'');
@@ -92,9 +93,6 @@
         '<span class="td-avatar-fallback" aria-hidden="true">'+esc(name.slice(0,1).toLocaleUpperCase('et'))+'</span>';
       const attendance=attendeePresence(r);
       const markable=canMark&&r.status==='confirmed';
-      const payment=trainer&&r.credit_charged?'1 krediit kasutatud':
-        trainer&&r.payment_status==='paid'?'Sularahas tasutud':'';
-      const meta=payment?'<span class="td-person-credit">'+payment+'</span>':'';
       const extraAction=trainer&&waitlist&&t?.status==='published'&&!t.archived_at?
         '<button type="button" class="td-cash-paid-btn td-extra-seat-btn" onclick="crossfitTrainingDetail.admitExtra('+
         Number(t.id)+','+Math.abs(Number(r.id))+','+Boolean(r.is_guest)+')">Kinnita lisakohale</button>':'';
@@ -124,7 +122,7 @@
             (trainer&&r.coach_extra_seat?'Treeneri lisakoht · ':'')+attendanceLabel)+'</small></div>'+
         '</div>'+
         '<div class="td-attendee-controls">'+
-          '<div class="td-attendee-meta">'+meta+'</div>'+
+          ''+
           '<div class="td-attendee-actions">'+markActions+extraAction+removeAction+'</div>'+
         '</div></div>';
     }).join('')+'</div>';
@@ -135,11 +133,13 @@
     const extraCount=c.confirmed.filter(r=>r.coach_extra_seat).length;
     const presentCount=c.confirmed.filter(r=>attendeePresence(r)==='present').length;
     const absentCount=c.confirmed.filter(r=>attendeePresence(r)==='absent').length;
-    const stat=trainer&&trainingFinished(t)?' · kohal '+presentCount+
-      ' · puudus '+absentCount:'';
-    const confirmed=block('Registreerunud ('+c.confirmed.length+'/'+c.capacity+')'+
-      (trainer&&extraCount?' · '+extraCount+' lisakohta':'')+stat,
-      attendees(c.confirmed,false,trainer,t),'td-people');
+    const unmarked=Math.max(0,c.confirmed.length-presentCount-absentCount);
+    const label=trainer&&trainingFinished(t)?
+      'Osalejad · kohal '+presentCount+' · puudus '+absentCount+
+       (unmarked?' · märkimata '+unmarked:''):
+      'Registreerunud ('+c.confirmed.length+'/'+c.capacity+')'+
+       (trainer&&extraCount?' · '+extraCount+' lisakohta':'');
+    const confirmed=block(label,attendees(c.confirmed,false,trainer,t),'td-people td-people-compact');
     const waiting=c.waitlisted.length?block('Ootenimekiri ('+c.waitlisted.length+')',
       attendees(c.waitlisted,true,trainer,t),'td-people td-wait-list'):'';
     return confirmed+waiting;
@@ -157,18 +157,21 @@
     return '<button type="button" class="td-button td-button-'+kind+'" onclick="'+handler+'">'+label+'</button>';
   }
   function trainerActions(t,id,closed){
-    return block('Treeneri tegevused',
-      (t.status==='published'&&!closed?'<p role="status">Registreerimine: <strong>'+(window.registrationIsOpen(t)?'avatud':'suletud')+'</strong></p>':'')+
+    return '<details class="td-secondary-tools td-trainer-tools"><summary>Muud toimingud · muuda, kopeeri, sulge</summary>'+
+      (t.status==='published'&&!closed?
+        '<p class="td-compact-reg">Registreerimine: <strong>'+
+        (window.registrationIsOpen(t)?'avatud':'suletud')+'</strong></p>':'')+
       '<div class="td-actions">'+
         btn('openTrainingForm('+id+')','Muuda treeningut')+
-        (t.status==='published'&&!closed?btn('setTrainingRegistration('+id+','+(!window.registrationIsOpen(t))+')',window.registrationIsOpen(t)?'Sulge registreerimine':'Ava registreerimine','secondary'):'')+
+        (t.status==='published'&&!closed?
+          btn('setTrainingRegistration('+id+','+(!window.registrationIsOpen(t))+')',
+            window.registrationIsOpen(t)?'Sulge registreerimine':'Ava registreerimine','secondary'):'')+
         btn('copyTraining('+id+')','Kopeeri treening','secondary')+'</div>'+
-      '<details class="td-danger-zone"><summary>Treeningu tühistamine ja kustutamine</summary>'+
+      '<details class="td-danger-zone"><summary>Tühistamine ja kustutamine</summary>'+
         '<div class="td-actions">'+
         (t.status!=='cancelled'?btn('cancelTraining('+id+')','Tühista ja tagasta krediidid','danger'):'')+
         btn('deleteTraining('+id+')',closed?'Eemalda ajaloost':'Kustuta treening','danger')+
-        '</div><p>Need toimingud nõuavad kinnitamist.</p></details>',
-      'td-actions-section');
+        '</div><p>Need toimingud nõuavad kinnitamist.</p></details></details>';
   }
   function clientActions(t,id,c){
     if(t.status!=='published'||past(t))return '';
@@ -232,10 +235,10 @@
       hero(t,counts,trainer)+
       actions+
       (trainer?workout(t):'')+
-      (note?block('Treeneri märkus','<p class="td-note">'+esc(note)+'</p>','td-notes'):'')+
+      (note?(trainer?'<details class="td-secondary-tools"><summary>Treeneri märkus</summary><p class="td-note">'+esc(note)+'</p></details>':block('Treeneri märkus','<p class="td-note">'+esc(note)+'</p>','td-notes')):'')+
       attendeesSection(t,counts,trainer)+
       // Kohalolek märgitakse ülal samas osalejate nimekirjas.
-      ruleBlock(t)+
+      (!trainer?ruleBlock(t):'')+
     '</div>';
   }
   window.renderModal=function(){
