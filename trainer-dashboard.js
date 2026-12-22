@@ -39,9 +39,9 @@
   }
   function creditShort(n){return n===Infinity?'∞':String(n)}
   function registerCounts(t){
-    const regs=(s.registrations||[]).filter(r=>Number(r.training_id)===Number(t.id));
-    const confirmed=regs.filter(r=>r.status==='confirmed');
-    const wait=regs.filter(r=>r.status==='waitlist').sort((a,b)=>Date.parse(a.created_at||0)-Date.parse(b.created_at||0)||Number(a.id||0)-Number(b.id||0));
+    // Sama nimekiri, mida kasutatakse treeningu vaates; sisaldab kodulehe külalisi.
+    const confirmed=(window.confirmedFor(t.id)||[]).filter(r=>r.status==='confirmed');
+    const wait=(window.waitlistFor(t.id)||[]).filter(r=>r.status==='waitlist');
     const cap=Math.max(0,Number(t.capacity)||0);
     return {confirmed,wait,cap,free:Math.max(0,cap-confirmed.length),used:confirmed.length};
   }
@@ -139,9 +139,9 @@
   function shortcuts(){
     const actions=[
       [icons.plus,'Lisa treening','openTrainingForm()'],
-      [icons.copy,'Kopeeri eelmine','copyLatestTraining()'],
-      [icons.file,'WOD-pank','openWodBank()'],
-      [icons.users,'Halda kliente',"go('people')"]
+      [icons.calendar,'Möödunud treeningud','crossfitCoachWorkflow.openArchive()'],
+      [icons.users,'Kliendid ja krediidid',"go('people')"],
+      [icons.alert,'Saada teadaanne','openAnnouncement()']
     ];
     return '<section class="tb-section"><div class="tb-section-title"><h2>Kiirtoimingud</h2></div>'+
       '<div class="tb-shortcuts">'+actions.map(([icon,name,action])=>'<button type="button" onclick="'+action+'">'+icon+
@@ -169,8 +169,16 @@
     const future=incoming(),active=clients();
     const low=active.filter(p=>available(p.user_id)<=2).length;
     const totalWait=future.reduce((n,t)=>n+registerCounts(t).wait.length,0);
-    return '<div class="tb-dashboard">'+header()+stats(future,low,totalWait,wodCount())+
-      nextTraining(future)+shortcuts()+waitlists(future)+lowCredits(active)+upcoming(future)+'</div>';
+    const attention=(totalWait||low)?
+      '<details class="tb-compact-extra"><summary>Vajab tähelepanu · '+
+      (totalWait?totalWait+' ootenimekirjas':'')+
+      (totalWait&&low?' · ':'')+(low?low+' kliendil vähe krediiti':'')+
+      '</summary>'+(totalWait?waitlists(future):'')+
+      (low?lowCredits(active):'')+'</details>':'';
+    return '<div class="tb-dashboard tb-dashboard-simple">'+header()+
+      nextTraining(future)+shortcuts()+attention+
+      '<details class="tb-compact-extra"><summary>Järgmised treeningud</summary>'+
+      upcoming(future)+'</details></div>';
   }
   function scrollToId(id){
     const element=document.getElementById(id);
