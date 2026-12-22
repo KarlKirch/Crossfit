@@ -48,6 +48,8 @@
   window.renderTrainings=function(){
     const content=previousTrainings();
     if(!window.isTrainer())return content;
+    // WOD-panka ei kasutata igapäevaseks tööks: eemalda ainult otsetee, mitte andmed.
+    return content;
     const rows=s.wodBank||[];
     const pending=rows.filter(e=>e.status==='pending').length;
     const review=rows.filter(e=>e.status==='review').length;
