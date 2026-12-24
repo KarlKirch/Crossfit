@@ -1,0 +1,73 @@
+name: Rouge public browser check
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/rouge-public.yml']
+permissions: {}
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Check public app, bookings and calendar
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund playwright-core@1.55.1
+          node <<'JS'
+          const { chromium } = require('playwright-core');
+          const zone = 'Europe/Tallinn';
+          const day = new Intl.DateTimeFormat('sv-SE',{timeZone:zone});
+          const time = new Intl.DateTimeFormat('et-EE',{timeZone:zone,hour:'2-digit',minute:'2-digit',hour12:false});
+          async function check(browser,width){
+            const context = await browser.newContext({timezoneId:zone,viewport:{width,height:900}});
+            try {
+              const page = await context.newPage();
+              page.setDefaultTimeout(12000);
+              const app = await page.goto('https://karlkirch.github.io/Crossfit/',{waitUntil:'domcontentloaded'});
+              if (!app.ok() || !(await page.title()).includes('Rõuge CrossFit')) throw Error('app HTTP/title');
+              await page.locator('button:visible').filter({hasText:'Logi sisse'}).first().waitFor();
+              const [api,site] = await Promise.all([
+                page.waitForResponse(r=>r.url().endsWith('/functions/v1/rouge-guest-bookings') && r.request().method()==='GET'),
+                page.goto('https://rougetreeningsaal.ee/',{waitUntil:'domcontentloaded'})
+              ]);
+              if(!site.ok() || !(await page.title()).includes('Rõuge Treeningsaal') || !api.ok()) throw Error('site/API');
+              const now=Date.now();
+              const rows=(await api.json()).trainings.filter(t=>Date.parse(t.starts_at)>now && Date.parse(t.starts_at)<now+21*86400000);
+              const seen=new Set();
+              for(let w=0;w<4;w++){
+                await page.locator('#scheduleGrid .session[data-session-date]').first().waitFor({state:'attached'});
+                const dates=await page.locator('#scheduleGrid .session[data-session-date]').evaluateAll(nodes=>nodes.map(n=>n.dataset.sessionDate));
+                for(const t of rows){
+                  const date=day.format(new Date(t.starts_at)), start=time.format(new Date(t.starts_at));
+                  if(!dates.includes(date)) continue;
+                  const closed=t.registration_closes_at && Date.parse(t.registration_closes_at)<=now;
+                  const full=t.confirmed_count>=t.capacity;
+                  const expected=t.status==='cancelled'?'EI TOIMU':closed?'ei ole veel avatud':t.confirmed_count+'/'+t.capacity+' kohta · '+(full?'Ootejärjekord':'Registreeru');
+                  const selector='#scheduleGrid .session[data-session-date="'+date+'"][data-session-start="'+start+'"] .gb-session-meta';
+                  try { await page.locator(selector).filter({hasText:expected}).first().waitFor(); }
+                  catch {throw Error('schedule id='+t.id+' date='+date+' time='+start);}
+                  seen.add(t.id);
+                }
+                if(w<3){
+                  await page.locator('#nextWeek').click();
+                  await page.waitForFunction(old=>{const el=document.querySelector('#scheduleGrid .session[data-session-date]');return el && el.dataset.sessionDate!==old},dates[0]);
+                }
+              }
+              if(seen.size!==rows.length) throw Error('missing dates '+rows.filter(t=>!seen.has(t.id)).map(t=>t.id).join(','));
+              console.log('PUBLIC_OK',width,new Date(now).toISOString(),JSON.stringify(rows.map(t=>[t.id,t.starts_at,t.status,t.capacity,t.confirmed_count,t.registration_closes_at])));
+            } finally {await context.close();}
+          }
+          (async()=>{
+            const browser=await chromium.launch({channel:'chrome'});
+            try {
+              for(const width of [390,1440]){
+                for(let attempt=1;attempt<=2;attempt++){
+                  try {await check(browser,width);break;}
+                  catch(err){console.error(width,attempt,String(err.message).split('\n')[0].slice(0,160));if(attempt===2)process.exitCode=1;}
+                }
+              }
+            } finally {await browser.close();}
+          })().catch(()=>{console.error('Chrome monitoring failed');process.exitCode=1});
+          JS
