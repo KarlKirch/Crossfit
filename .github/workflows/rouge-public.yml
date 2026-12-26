@@ -23,7 +23,7 @@ jobs:
           const day = new Intl.DateTimeFormat('sv-SE',{timeZone:zone});
           const time = new Intl.DateTimeFormat('et-EE',{timeZone:zone,hour:'2-digit',minute:'2-digit',hour12:false});
           async function check(browser,width){
-            const context = await browser.newContext({timezoneId:zone,viewport:{width,height:900}});
+            const context = await browser.newContext({serviceWorkers:'block',timezoneId:zone,viewport:{width,height:900}});
             try {
               const page = await context.newPage();
               page.setDefaultTimeout(20000);
@@ -31,8 +31,8 @@ jobs:
               login.setDefaultTimeout(20000);
               const app = await login.goto('https://karlkirch.github.io/Crossfit/',{waitUntil:'domcontentloaded'});
               if (!app.ok()) throw Error('app HTTP');
-              await login.locator('title').filter({hasText:'Rõuge CrossFit'}).waitFor({state:'attached'});
-              await login.locator('button:visible').filter({hasText:'Logi sisse'}).first().waitFor();
+              await login.waitForFunction(()=>document.title.includes('Rõuge CrossFit')).catch(()=>{throw Error('login title')});
+              await login.locator('button:visible').filter({hasText:'Logi sisse'}).first().waitFor().catch(()=>{throw Error('login button')});
               await login.close();
               const [api,site] = await Promise.all([
                 page.waitForResponse(r=>r.url().endsWith('/functions/v1/rouge-guest-bookings') && r.request().method()==='GET'),
