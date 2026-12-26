@@ -27,9 +27,13 @@ jobs:
             try {
               const page = await context.newPage();
               page.setDefaultTimeout(20000);
-              const app = await page.goto('https://karlkirch.github.io/Crossfit/',{waitUntil:'domcontentloaded'});
-              if (!app.ok() || !(await page.title()).includes('Rõuge CrossFit')) throw Error('app HTTP/title');
-              await page.locator('button:visible').filter({hasText:'Logi sisse'}).first().waitFor();
+              const login = await context.newPage();
+              login.setDefaultTimeout(20000);
+              const app = await login.goto('https://karlkirch.github.io/Crossfit/',{waitUntil:'domcontentloaded'});
+              if (!app.ok()) throw Error('app HTTP');
+              await login.locator('title').filter({hasText:'Rõuge CrossFit'}).waitFor({state:'attached'});
+              await login.locator('button:visible').filter({hasText:'Logi sisse'}).first().waitFor();
+              await login.close();
               const [api,site] = await Promise.all([
                 page.waitForResponse(r=>r.url().endsWith('/functions/v1/rouge-guest-bookings') && r.request().method()==='GET'),
                 page.goto('https://rougetreeningsaal.ee/',{waitUntil:'domcontentloaded'})
