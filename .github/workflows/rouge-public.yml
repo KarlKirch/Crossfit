@@ -1,7 +1,9 @@
 name: Rouge public browser check
 on:
   schedule:
-    - cron: '17 4 * * *'
+    # UTC. Stagger starts across the night to tolerate delayed scheduled runs.
+    - cron: '37 20,23,2 * * *'
+    - cron: '07 4 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -14,7 +16,7 @@ jobs:
     steps:
       - name: Check public app, bookings and calendar
         run: |
-          npm install --ignore-scripts --no-audit --no-fund playwright-core@1.55.1
+          npm install --fetch-retries=3 --fetch-retry-mintimeout=2000 --fetch-retry-maxtimeout=12000 --ignore-scripts --no-audit --no-fund playwright-core@1.55.1
           node <<'JS'
           const { chromium } = require('playwright-core');
           const zone = 'Europe/Tallinn';
@@ -24,7 +26,7 @@ jobs:
             const context = await browser.newContext({timezoneId:zone,viewport:{width,height:900}});
             try {
               const page = await context.newPage();
-              page.setDefaultTimeout(12000);
+              page.setDefaultTimeout(20000);
               const app = await page.goto('https://karlkirch.github.io/Crossfit/',{waitUntil:'domcontentloaded'});
               if (!app.ok() || !(await page.title()).includes('Rõuge CrossFit')) throw Error('app HTTP/title');
               await page.locator('button:visible').filter({hasText:'Logi sisse'}).first().waitFor();
@@ -64,6 +66,7 @@ jobs:
             try {
               for(const width of [390,1440]){
                 for(let attempt=1;attempt<=2;attempt++){
+                  if(attempt>1) await new Promise(resolve=>setTimeout(resolve,5000));
                   try {await check(browser,width);break;}
                   catch(err){console.error(width,attempt,String(err.message).split('\n')[0].slice(0,160));if(attempt===2)process.exitCode=1;}
                 }
